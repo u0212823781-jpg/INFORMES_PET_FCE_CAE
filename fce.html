@@ -234,7 +234,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:34px}
   </div>
 </section>
 
-<footer>Alina Iuga · versión 21/12 · 21:50</footer>
+<footer>Alina Iuga · versión 21/12 · 22:25</footer>
 </div>
 
 <script id="core">
@@ -313,6 +313,15 @@ function applyNotes(list,all){
   const map={};
   o.rr.slice(hi+1).forEach(r=>{ const n=String(r[nc]??'').trim(); const t=String(r[fc]??'').replace(/\s+/g,' ').trim(); if(/^\d+(\.0)?$/.test(n)&&t) map[String(parseInt(n))]=t; });
   let k=0; list.forEach(st=>{ const t=map[String(parseInt(st.num))]; if(t){ st.feedback=t; k++; } });
+  const have=new Set(list.map(st=>String(parseInt(st.num))));
+  const cc=hdr.findIndex(c=>/^(grade|class|clase|curso)$/.test(c));
+  Object.keys(map).forEach(n=>{ if(have.has(n)) return;
+    const sk=(list.skipped||[]).find(x=>x.num===n)||{num:n,name:'',cls:'',speaking:'',attendance:'',classwork:'',extra:''};
+    const row=o.rr.slice(hi+1).find(r=>String(parseInt(String(r[nc]??'')))===n);
+    if(!sk.cls && row && cc>=0) sk.cls=normClass(row[cc]);
+    list.push({...sk,grades:Object.fromEntries(SKILLS.map(s=>[s.k,'INC'])),excelTotal:null,feedback:map[n],noExam:true}); k++;
+  });
+  list.sort((a,b)=>(parseInt(a.num)||0)-(parseInt(b.num)||0));
   return k;
 }
 function applyParts(list,map){
@@ -375,11 +384,11 @@ function rowsToStudents(rows){
   const idx=mapHeaders(rows[hi]);
   const missing=SKILLS.filter(s=>idx[s.k]===undefined).map(s=>s.name);
   if(missing.length) throw new Error('Faltan columnas: '+missing.join(', '));
-  const out=[];
+  const out=[]; const skipped=[];
   rows.slice(hi+1).forEach((r,i)=>{
     const g=k=> idx[k]===undefined? '' : r[idx[k]];
     const anyGrade=SKILLS.some(s=>String(g(s.k)||'').trim()!=='');
-    if(!anyGrade) return;
+    if(!anyGrade){ const n=String(g('num')||'').trim(); if(/^\d+(\.0)?$/.test(n)) skipped.push({num:String(parseInt(n)),name:String(g('name')||'').trim(),cls:normClass(g('cls')),speaking:normWord(g('speaking')),attendance:normWord(g('attendance')),classwork:normWord(g('classwork')),extra:String(g('extra')||'').trim()}); return; }
     out.push({
       num: String(g('num')||'').trim() || String(i+1),
       name: String(g('name')||'').trim(),
@@ -394,6 +403,7 @@ function rowsToStudents(rows){
   });
   // destreza vacía en una alumna que sí tiene otras notas = prueba no realizada
   out.forEach(st=>{ const g=st.grades; if(SKILLS.some(x=>typeof g[x.k]==='number')) SKILLS.forEach(x=>{ if(g[x.k]===null) g[x.k]='INC'; }); });
+  out.skipped=skipped;
   return out;
 }
 
@@ -525,7 +535,7 @@ function evaluate(st, level, ctx={}){
   const pl=(n,a,b)=>n.length>1?b:a;
   if(inc.length||nf.length){
     rec='lim'; resText='SIN CALIFICAR'; recAlt=false;
-    resSub=[...inc.map(s=>'Falta '+s.name),...nf.map(s=>s.name+' sin terminar')].join(' · ');
+    resSub=inc.length===SKILLS.length?'No realizó el simulacro':[...inc.map(s=>'Falta '+s.name),...nf.map(s=>s.name+' sin terminar')].join(' · ');
     const bits=[];
     if(inc.length) bits.push('No realizó '+list(inc.map(s=>s.name))+'.');
     if(nf.length) bits.push('No terminó '+list(nf.map(s=>s.name))+'.');
