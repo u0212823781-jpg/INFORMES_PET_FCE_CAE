@@ -234,7 +234,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:34px}
   </div>
 </section>
 
-<footer>Alina Iuga · versión 21/12 · 21:30</footer>
+<footer>Alina Iuga · versión 21/12 · 21:40</footer>
 </div>
 
 <script id="core">
@@ -565,8 +565,8 @@ function evaluate(st, level, ctx={}){
   if(st.classwork){ const c=CW[st.classwork]; blocks.push({key:'cw',alt:!!c&&!ex.cw.length,head:'Actitud y trabajo en clase: '+(c?c[0]:st.classwork.toLowerCase())+'.', text:ex.cw.length?ex.cw.join(' '):(c?one('cw',c[1]):'')}); }
   else blocks.push({key:'cw',head:'Actitud y trabajo en clase:',text:ex.cw.join(' ')});
   if(ex.neg && /BUENA/.test(st.classwork||'')) warnings.push('Tiene observaciones extra sobre su actitud, pero en Actitud pone “'+st.classwork+'”: revisa que coincidan');
-  if(st.feedback) blocks.push({key:'fb',head:"Teacher's feedback:",text:st.feedback});
   blocks.push({key:'mej',alt:recAlt,head:recLabel, text:recWhy, rec:true});
+  if(st.feedback){ blocks.length=0; blocks.push({key:'fb',head:'',text:st.feedback}); }
 
   return { mean, complete, fails:failNames, rec, warnings, blocks,
     totalText: resText, totalSub: resSub, nfOnly: !inc.length&&nf.length>0, att };
@@ -676,7 +676,7 @@ function buildDocx(st, ev, cfg){
   const okids=[];
   ev.blocks.forEach((b,i)=>{
     const last=i===ev.blocks.length-1;
-    okids.push(new Paragraph({alignment:AlignmentType.JUSTIFIED,keepNext:!!b.text,spacing:{before:0,after:b.text||last?0:140},children:[T(b.head,{bold:true})]}));
+    if(b.head) okids.push(new Paragraph({alignment:AlignmentType.JUSTIFIED,keepNext:!!b.text,spacing:{before:0,after:b.text||last?0:140},children:[T(b.head,{bold:true})]}));
     if(b.text) okids.push(new Paragraph({alignment:AlignmentType.JUSTIFIED,spacing:{before:0,after:last?0:140},children:[T(b.text)]}));
   });
   orows.push(new TableRow({cantSplit:false,children:[bcell(okids,100)]}));
@@ -855,7 +855,7 @@ function renderReport(){
       ${(()=>{const V=valsFor(cur), er=(n,k)=>`<tr><td><b>${n}:</b></td><td class="n"><div contenteditable="true" data-v="${k}">${esc(V[k])}</div></td></tr>`; return er('Speaking','speaking')+'<tr><th>SEGUIMIENTO EN CLASE</th><th>VALORACIÓN</th></tr>'+er('Asistencia','att')+er('Actitud y trabajo en clase','classwork');})()}
     </tbody></table>
     <div class="obs"><div class="oh">OBSERVACIONES:</div>
-      ${blocksFor(cur).map((b,j)=>`<div class="ob">${b.alt?`<button class="shuf" data-j="${j}" data-k="${b.key}" title="Cambiar frase">↻</button>`:''}<div contenteditable="true" data-j="${j}" data-f="head"><b>${esc(b.head)}</b></div>${b.text!==''||!b.rec?`<div contenteditable="true" data-j="${j}" data-f="text">${esc(b.text)}</div>`:''}</div>`).join('')}
+      ${blocksFor(cur).map((b,j)=>`<div class="ob">${b.alt?`<button class="shuf" data-j="${j}" data-k="${b.key}" title="Cambiar frase">↻</button>`:''}${b.head?`<div contenteditable="true" data-j="${j}" data-f="head"><b>${esc(b.head)}</b></div>`:''}${b.text!==''||!b.rec?`<div contenteditable="true" data-j="${j}" data-f="text">${esc(b.text)}</div>`:''}</div>`).join('')}
     </div>`;
   $('a4').querySelectorAll('.shuf').forEach(b=>b.onclick=()=>{
     const k=b.dataset.k, j=+b.dataset.j; shuf[cur]=shuf[cur]||{}; shuf[cur][k]=(shuf[cur][k]||0)+1;
@@ -886,7 +886,7 @@ function pdfPagesHTML(i){
       ${row('Resultado del simulacro',P.total,e.totalSub?`<b>${e.totalText}</b><span class="rs">${esc(e.totalSub)}</span>`:e.totalText)}
       ${(()=>{const V=valsFor(i); return row('Speaking',null,esc(V.speaking))+'<tr><th>SEGUIMIENTO EN CLASE</th><th>VALORACIÓN</th></tr>'+row('Asistencia',null,esc(V.att))+row('Actitud y trabajo en clase',null,esc(V.classwork));})()}
     </tbody></table>`;
-  const rows=blocksFor(i).map(b=>`<div class="ob" style="padding-right:12px"><div><b>${esc(b.head)}</b></div>${b.text?`<div>${esc(b.text)}</div>`:''}</div>`);
+  const rows=blocksFor(i).map(b=>`<div class="ob" style="padding-right:12px">${b.head?`<div><b>${esc(b.head)}</b></div>`:''}${b.text?`<div>${esc(b.text)}</div>`:''}</div>`);
   return {top,rows};
 }
 async function pdfBlob(i){
