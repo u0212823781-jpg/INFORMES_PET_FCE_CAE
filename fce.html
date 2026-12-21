@@ -234,7 +234,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:34px}
   </div>
 </section>
 
-<footer>Alina Iuga · versión 21/12 · 21:40</footer>
+<footer>Alina Iuga · versión 21/12 · 21:50</footer>
 </div>
 
 <script id="core">
@@ -303,7 +303,7 @@ function partsCheck(all){
 }
 /* Hoja NOTAS: comentario de la profesora (tal cual) por número de alumna */
 function applyNotes(list,all){
-  const o=all.find(x=>/^\s*notas?\s*$/i.test(x.n)); if(!o) return 0;
+  const o=all.find(x=>/^\s*not(a|e)s?\s*$/i.test(x.n)); if(!o) return 0;
   const hi=o.rr.slice(0,15).findIndex(r=>r.some(c=>/^\s*(no|nº|n\.?º?)\s*$/i.test(String(c))));
   if(hi<0) return 0;
   const hdr=o.rr[hi].map(c=>String(c).trim().toLowerCase());
