@@ -234,7 +234,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:34px}
   </div>
 </section>
 
-<footer>Alina Iuga · versión 17/12 · 18:15</footer>
+<footer>Alina Iuga · versión 21/12 · 21:30</footer>
 </div>
 
 <script id="core">
@@ -300,6 +300,20 @@ function partsCheck(all){
     return map;
   }
   return null;
+}
+/* Hoja NOTAS: comentario de la profesora (tal cual) por número de alumna */
+function applyNotes(list,all){
+  const o=all.find(x=>/^\s*notas?\s*$/i.test(x.n)); if(!o) return 0;
+  const hi=o.rr.slice(0,15).findIndex(r=>r.some(c=>/^\s*(no|nº|n\.?º?)\s*$/i.test(String(c))));
+  if(hi<0) return 0;
+  const hdr=o.rr[hi].map(c=>String(c).trim().toLowerCase());
+  const nc=hdr.findIndex(c=>/^(no|nº|n\.?º?)$/.test(c));
+  let fc=hdr.findIndex(c=>/feedback|observ|comment|nota/.test(c));
+  if(fc<0) fc=hdr.length-1;
+  const map={};
+  o.rr.slice(hi+1).forEach(r=>{ const n=String(r[nc]??'').trim(); const t=String(r[fc]??'').replace(/\s+/g,' ').trim(); if(/^\d+(\.0)?$/.test(n)&&t) map[String(parseInt(n))]=t; });
+  let k=0; list.forEach(st=>{ const t=map[String(parseInt(st.num))]; if(t){ st.feedback=t; k++; } });
+  return k;
 }
 function applyParts(list,map){
   if(!map) return;
@@ -551,6 +565,7 @@ function evaluate(st, level, ctx={}){
   if(st.classwork){ const c=CW[st.classwork]; blocks.push({key:'cw',alt:!!c&&!ex.cw.length,head:'Actitud y trabajo en clase: '+(c?c[0]:st.classwork.toLowerCase())+'.', text:ex.cw.length?ex.cw.join(' '):(c?one('cw',c[1]):'')}); }
   else blocks.push({key:'cw',head:'Actitud y trabajo en clase:',text:ex.cw.join(' ')});
   if(ex.neg && /BUENA/.test(st.classwork||'')) warnings.push('Tiene observaciones extra sobre su actitud, pero en Actitud pone “'+st.classwork+'”: revisa que coincidan');
+  if(st.feedback) blocks.push({key:'fb',head:"Teacher's feedback:",text:st.feedback});
   blocks.push({key:'mej',alt:recAlt,head:recLabel, text:recWhy, rec:true});
 
   return { mean, complete, fails:failNames, rec, warnings, blocks,
@@ -743,6 +758,7 @@ function readFile(f){
       if(!rows) throw new Error('No encuentro la hoja RESUMEN (ni ninguna hoja con la columna “Reading Grade”). Comprueba que subes el Excel correcto y que no se han cambiado los títulos de las columnas.');
       const list=rowsToStudents(rows);
       applyParts(list,partsCheck(all.filter(o=>o!==pick)));
+      applyNotes(list,all);
       load(list);
     }catch(err){alert(err.message);}
   };
